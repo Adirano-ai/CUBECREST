@@ -1,8 +1,6 @@
 (() => {
   "use strict";
 
-  const $ = id => document.getElementById(id);
-
   const FRUITS = [
     "apple", "strawberry", "lemon", "grapes",
     "watermelon", "cherries", "kiwi", "pineapple",
@@ -13,30 +11,12 @@
   ];
 
   const EMOJI = {
-    apple: "🍎",
-    strawberry: "🍓",
-    lemon: "🍋",
-    grapes: "🍇",
-    watermelon: "🍉",
-    cherries: "🍒",
-    kiwi: "🥝",
-    pineapple: "🍍",
-    orange: "🍊",
-    peach: "🍑",
-    blueberry: "🫐",
-    mango: "🥭",
-    banana: "🍌",
-    coconut: "🥥",
-    papaya: "🍈",
-    passionfruit: "🟣",
-    avocado: "🥑",
-    pomegranate: "🍎",
-    pear: "🍐",
-    plum: "🫐",
-    guava: "🍐",
-    dragonfruit: "🐉",
-    raspberry: "🍓",
-    blackberry: "🫐"
+    apple: "🍎", strawberry: "🍓", lemon: "🍋", grapes: "🍇",
+    watermelon: "🍉", cherries: "🍒", kiwi: "🥝", pineapple: "🍍",
+    orange: "🍊", peach: "🍑", blueberry: "🫐", mango: "🥭",
+    banana: "🍌", coconut: "🥥", papaya: "🍈", passionfruit: "🟣",
+    avocado: "🥑", pomegranate: "🍎", pear: "🍐", plum: "🫐",
+    guava: "🍐", dragonfruit: "🐉", raspberry: "🍓", blackberry: "🫐"
   };
 
   const THEMES = [
@@ -54,14 +34,13 @@
   const IMAGE_CACHE = Object.create(null);
 
   let tiles = [];
-  let tray = [];
+  let trayItems = [];
   let level = 1;
   let score = 0;
   let coins = 100;
   let history = [];
-  let soundOn = true;
+  let soundEnabled = true;
   let audioContext = null;
-  let hintTimer = null;
   let toastTimer = null;
   let paused = false;
   let inputLocked = false;
@@ -71,7 +50,6 @@
     FRUITS.forEach(fruit => {
       const image = new Image();
       image.decoding = "async";
-      image.loading = "eager";
       image.src = IMAGE_PATH + fruit + ".png";
       IMAGE_CACHE[fruit] = image;
     });
@@ -79,18 +57,10 @@
 
   function fruitNode(fruit) {
     const image = document.createElement("img");
-
     image.className = "fruit-image";
     image.alt = fruit;
     image.draggable = false;
     image.decoding = "async";
-    image.loading = "eager";
-
-    const cached = IMAGE_CACHE[fruit];
-
-    image.src = cached
-      ? cached.src
-      : IMAGE_PATH + fruit + ".png";
 
     image.onerror = () => {
       const fallback = document.createElement("span");
@@ -100,6 +70,7 @@
       image.replaceWith(fallback);
     };
 
+    image.src = IMAGE_PATH + fruit + ".png";
     return image;
   }
 
@@ -117,24 +88,16 @@
       const saved = JSON.parse(
         localStorage.getItem("cubecrest-save") || "null"
       );
-
       if (!saved || typeof saved !== "object") return;
 
       level = Math.max(1, Number(saved.level) || 1);
       score = Math.max(0, Number(saved.score) || 0);
-      coins = Math.max(0, Number(saved.coins ?? 100));
-    } catch (error) {
-      level = 1;
-      score = 0;
-      coins = 100;
-    }
+      coins = Math.max(0, Number(saved.coins ?? 100) || 0);
+    } catch (error) {}
   }
 
   function applyTheme() {
-    const themeIndex =
-      Math.floor((level - 1) / 10) % THEMES.length;
-
-    const theme = THEMES[themeIndex];
+    const theme = THEMES[Math.floor((level - 1) / 10) % THEMES.length];
 
     document.body.style.background =
       `radial-gradient(ellipse at 50% 12%, ${theme[2]}, transparent 45%),` +
@@ -142,21 +105,15 @@
   }
 
   function playTone(frequency, duration = 0.12, type = "sine") {
-    if (!soundOn) return;
+    if (!soundEnabled) return;
 
     try {
       const AudioContextClass =
         window.AudioContext || window.webkitAudioContext;
-
       if (!AudioContextClass) return;
 
-      if (!audioContext) {
-        audioContext = new AudioContextClass();
-      }
-
-      if (audioContext.state === "suspended") {
-        audioContext.resume();
-      }
+      if (!audioContext) audioContext = new AudioContextClass();
+      if (audioContext.state === "suspended") audioContext.resume();
 
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
@@ -167,31 +124,23 @@
 
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + duration
-      );
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
       oscillator.connect(gain);
       gain.connect(audioContext.destination);
-
       oscillator.start(now);
       oscillator.stop(now + duration);
     } catch (error) {}
   }
 
+  function playTapSound() {
+    playTone(420, 0.08);
+  }
+
   function playMatchSound() {
     playTone(523, 0.18, "triangle");
-
-    window.setTimeout(
-      () => playTone(659, 0.18, "triangle"),
-      110
-    );
-
-    window.setTimeout(
-      () => playTone(784, 0.28, "triangle"),
-      220
-    );
+    setTimeout(() => playTone(659, 0.18, "triangle"), 110);
+    setTimeout(() => playTone(784, 0.28, "triangle"), 220);
   }
 
   function vibrate(pattern = 20) {
@@ -205,36 +154,24 @@
       const j = Math.floor(Math.random() * (i + 1));
       [array[i], array[j]] = [array[j], array[i]];
     }
-
     return array;
   }
-    // Create the positions for the two-layer fruit board
+
+  // Positions for the two-layer fruit board
   function makePositions() {
     const positions = [];
 
-    // Bottom layer: 4 rows × 6 columns
+    // Bottom layer: 4 rows x 6 columns
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 6; col++) {
-        positions.push({
-          x: 5 + col * 15,
-          y: 29 + row * 16,
-          layer: 0,
-          row,
-          col
-        });
+        positions.push({ x: 5 + col * 15, y: 29 + row * 16, layer: 0 });
       }
     }
 
-    // Top layer: 3 rows × 4 columns
+    // Top layer: 3 rows x 4 columns
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 4; col++) {
-        positions.push({
-          x: 20 + col * 15,
-          y: 37 + row * 16,
-          layer: 1,
-          row,
-          col
-        });
+        positions.push({ x: 20 + col * 15, y: 37 + row * 16, layer: 1 });
       }
     }
 
@@ -247,10 +184,7 @@
     const chosenFruits = shuffleArray([...FRUITS]).slice(0, 12);
     const fruitBag = [];
 
-    chosenFruits.forEach(fruit => {
-      fruitBag.push(fruit, fruit, fruit);
-    });
-
+    chosenFruits.forEach(fruit => fruitBag.push(fruit, fruit, fruit));
     shuffleArray(fruitBag);
 
     tiles = positions.map((position, index) => ({
@@ -268,40 +202,34 @@
     paused = false;
     levelEnding = false;
 
-    const pauseScreen = document.getElementById("pauseScreen");
-    if (pauseScreen) pauseScreen.classList.add("hidden");
+    hideElement("pauseScreen");
+    hideElement("modal");
 
-    const modal = document.getElementById("modal");
-    if (modal) modal.classList.add("hidden");
-
+    applyTheme();
     render();
     saveProgress();
   }
 
-  // Calculate the approximate tile rectangle
-  function tileRect(tile) {
-    return {
-      left: tile.x,
-      right: tile.x + 14,
-      top: tile.y,
-      bottom: tile.y + 13
-    };
+  function hideElement(id) {
+    const element = document.getElementById(id);
+    if (element) element.classList.add("hidden");
   }
 
-  // Check whether two tiles overlap
-  function overlaps(a, b) {
-    const rectA = tileRect(a);
-    const rectB = tileRect(b);
+  function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  }
 
+  function overlaps(a, b) {
     return (
-      rectA.left < rectB.right &&
-      rectA.right > rectB.left &&
-      rectA.top < rectB.bottom &&
-      rectA.bottom > rectB.top
+      a.x < b.x + 14 &&
+      a.x + 14 > b.x &&
+      a.y < b.y + 13 &&
+      a.y + 13 > b.y
     );
   }
 
-  // A tile is blocked if another remaining tile is above it
+  // A tile is blocked if a remaining tile is above it
   function isFree(tile) {
     if (tile.removed) return false;
 
@@ -312,20 +240,16 @@
     );
   }
 
-  // Save the current game state for undo
+  // Save the current state for undo
   function snapshot() {
     history.push({
-      tiles: tiles.map(tile => ({
-        ...tile
-      })),
+      tiles: tiles.map(tile => ({ ...tile })),
       trayItems: [...trayItems],
       score,
       coins
     });
 
-    if (history.length > 20) {
-      history.shift();
-    }
+    if (history.length > 20) history.shift();
   }
 
   // Draw the board and tray
@@ -341,34 +265,26 @@
     board.innerHTML = "";
     tray.innerHTML = "";
 
-    // Draw remaining fruit tiles
     tiles.forEach(tile => {
       if (tile.removed) return;
 
+      const free = isFree(tile);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "fruit-tile";
       button.dataset.id = tile.id;
-
       button.style.left = tile.x + "%";
       button.style.top = tile.y + "%";
       button.style.zIndex = String(10 + tile.layer);
-      button.disabled = !isFree(tile);
-
-      if (!isFree(tile)) {
-        button.classList.add("blocked");
-      }
+      button.disabled = !free;
+      if (!free) button.classList.add("blocked");
 
       button.appendChild(fruitNode(tile.fruit));
-
-      button.addEventListener("click", () => {
-        selectTile(tile.id);
-      });
-
+      button.addEventListener("click", () => selectTile(tile.id));
       board.appendChild(button);
     });
 
-    // Draw the seven tray spaces
+    // Seven tray spaces
     for (let i = 0; i < 7; i++) {
       const slot = document.createElement("div");
       slot.className = "tray-slot";
@@ -383,37 +299,19 @@
       tray.appendChild(slot);
     }
 
-    // Update the game information
-    const scoreElement = document.getElementById("score");
-    const coinsElement = document.getElementById("coins");
-    const levelElement = document.getElementById("level");
-    const remainingElement = document.getElementById("remaining");
-    const trayCountElement = document.getElementById("trayCount");
+    setText("score", score);
+    setText("coins", coins);
+    setText("level", level);
+    setText("remaining", tiles.filter(tile => !tile.removed).length);
+    setText("trayCount", trayItems.length);
 
-    if (scoreElement) scoreElement.textContent = score;
-    if (coinsElement) coinsElement.textContent = coins;
-    if (levelElement) levelElement.textContent = level;
-    if (remainingElement) {
-      remainingElement.textContent =
-        tiles.filter(tile => !tile.removed).length;
-    }
-
-    if (trayCountElement) {
-      trayCountElement.textContent = trayItems.length;
-    }
-
-    // Update button availability
     const undoBtn = document.getElementById("undoBtn");
     if (undoBtn) undoBtn.disabled = history.length === 0;
 
     const hintBtn = document.getElementById("hintBtn");
-    if (hintBtn) {
-      hintBtn.disabled = !tiles.some(tile =>
-        !tile.removed && isFree(tile)
-      );
-    }
+    if (hintBtn) hintBtn.disabled = !tiles.some(tile => isFree(tile));
   }
-    // Show a short message on the screen
+
   function showToast(message) {
     let toast = document.getElementById("gameToast");
 
@@ -434,16 +332,12 @@
     toast.classList.add("show");
 
     clearTimeout(toastTimer);
-
-    toastTimer = setTimeout(() => {
-      toast.classList.remove("show");
-    }, 1800);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
   }
 
-  // Celebrate every successful three-fruit match
+  // Celebrate a three-fruit match
   function celebrateMatch(fruit) {
     const board = document.getElementById("board");
-
     if (!board) return;
 
     const container =
@@ -454,9 +348,12 @@
     const celebration = document.createElement("div");
     celebration.className = "match-celebration";
 
+    const stars = document.createElement("div");
+    stars.className = "match-stars";
+    stars.textContent = "✦  ✦  ✦";
+
     const fruitRow = document.createElement("div");
     fruitRow.className = "match-fruits";
-
     for (let i = 0; i < 3; i++) {
       fruitRow.appendChild(fruitNode(fruit));
     }
@@ -465,59 +362,42 @@
     banner.className = "match-banner";
     banner.textContent = "PERFECT MATCH!";
 
-    const stars = document.createElement("div");
-    stars.className = "match-stars";
-    stars.textContent = "✦  ✦  ✦";
-
-    celebration.appendChild(stars);
-    celebration.appendChild(fruitRow);
-    celebration.appendChild(banner);
-
+    celebration.append(stars, fruitRow, banner);
     container.appendChild(celebration);
 
     playMatchSound();
+    vibrate([70, 40, 70]);
 
-    if (navigator.vibrate) {
-      navigator.vibrate([70, 40, 70]);
-    }
-
-    setTimeout(() => {
-      celebration.remove();
-    }, 1500);
+    setTimeout(() => celebration.remove(), 1500);
   }
 
-  // Display a game modal
   function showModal(title, message, buttonText, action) {
     const modal = document.getElementById("modal");
 
     if (!modal) {
       showToast(message);
+      setTimeout(action, 1800);
       return;
     }
 
-    const modalTitle = document.getElementById("modalTitle");
-    const modalText = document.getElementById("modalText");
-    const modalAction = document.getElementById("modalAction");
-    const modalEmoji = document.getElementById("modalEmoji");
+    setText("modalTitle", title);
+    setText("modalText", message);
+    setText("modalEmoji", "🏆");
 
-    if (modalTitle) modalTitle.textContent = title;
-    if (modalText) modalText.textContent = message;
+    const modalAction = document.getElementById("modalAction");
     if (modalAction) {
       modalAction.textContent = buttonText;
       modalAction.onclick = action;
     }
-    if (modalEmoji) modalEmoji.textContent = "🏆";
 
     modal.classList.remove("hidden");
   }
 
-  // Finish the current level
   function finishLevel() {
     if (levelEnding) return;
 
     levelEnding = true;
     inputLocked = true;
-
     score += 100;
     coins += 10;
 
@@ -537,7 +417,6 @@
     if (inputLocked || paused || levelEnding) return;
 
     const tile = tiles.find(item => item.id === id);
-
     if (!tile || tile.removed || !isFree(tile)) return;
 
     if (trayItems.length >= 7) {
@@ -546,32 +425,16 @@
     }
 
     snapshot();
-
     tile.removed = true;
     trayItems.push(tile.fruit);
 
-    const matchingIndexes = [];
+    const matched =
+      trayItems.filter(fruit => fruit === tile.fruit).length >= 3;
 
-    trayItems.forEach((fruit, index) => {
-      if (fruit === tile.fruit) {
-        matchingIndexes.push(index);
-      }
-    });
-
-    let matched = false;
-
-    if (matchingIndexes.length >= 3) {
-      const indexesToRemove = matchingIndexes.slice(0, 3);
-
-      indexesToRemove
-        .sort((a, b) => b - a)
-        .forEach(index => {
-          trayItems.splice(index, 1);
-        });
-
+    if (matched) {
+      trayItems = trayItems.filter(fruit => fruit !== tile.fruit);
       score += 30;
       coins += 3;
-      matched = true;
     }
 
     render();
@@ -583,18 +446,18 @@
     }
 
     const remainingTiles = tiles.filter(item => !item.removed).length;
+    const currentBoard = tiles;
+    saveProgress();
 
     if (remainingTiles === 0) {
-      setTimeout(() => {
-        finishLevel();
-      }, matched ? 1550 : 250);
-      return;
-    }
-
-    if (trayItems.length >= 7) {
       inputLocked = true;
-
       setTimeout(() => {
+        if (currentBoard === tiles) finishLevel();
+      }, matched ? 1550 : 250);
+    } else if (trayItems.length >= 7) {
+      inputLocked = true;
+      setTimeout(() => {
+        if (currentBoard !== tiles) return;
         showModal(
           "TRAY FULL",
           "The tray is full. Try the level again.",
@@ -602,44 +465,31 @@
           restartLevel
         );
       }, matched ? 1550 : 300);
-      return;
     }
-
-    saveProgress();
   }
-    // Move to the next level
+
   function nextLevel() {
     level++;
-    levelEnding = false;
-    inputLocked = false;
-
-    const modal = document.getElementById("modal");
-    if (modal) modal.classList.add("hidden");
-
     makeLayout();
     showToast("LEVEL " + level);
   }
 
-  // Restart the current level
   function restartLevel() {
-    const modal = document.getElementById("modal");
-    if (modal) modal.classList.add("hidden");
-
-    levelEnding = false;
-    inputLocked = false;
-
+    // If the level is already won, restarting moves on instead
+    if (levelEnding) {
+      nextLevel();
+      return;
+    }
     makeLayout();
     showToast("LEVEL RESTARTED");
   }
 
-  // Undo the previous move
   function undoMove() {
     if (inputLocked || paused || history.length === 0) return;
 
     const previous = history.pop();
-
-    tiles = previous.tiles.map(tile => ({ ...tile }));
-    trayItems = [...previous.trayItems];
+    tiles = previous.tiles;
+    trayItems = previous.trayItems;
     score = previous.score;
     coins = previous.coins;
 
@@ -648,7 +498,6 @@
     showToast("MOVE UNDONE");
   }
 
-  // Shuffle the remaining fruit tiles
   function shuffleRemaining() {
     if (inputLocked || paused) return;
 
@@ -661,10 +510,7 @@
 
     snapshot();
 
-    const fruits = shuffleArray(
-      remaining.map(tile => tile.fruit)
-    );
-
+    const fruits = shuffleArray(remaining.map(tile => tile.fruit));
     remaining.forEach((tile, index) => {
       tile.fruit = fruits[index];
     });
@@ -674,76 +520,66 @@
     showToast("FRUITS SHUFFLED");
   }
 
-  // Give the player a hint
+  // Hint: prefer a fruit that is already in the tray
   function showHint() {
     if (inputLocked || paused) return;
 
-    const availableTile = tiles.find(tile =>
-      !tile.removed && isFree(tile)
-    );
+    const free = tiles.filter(tile => isFree(tile));
+    const inTray = fruit => trayItems.filter(item => item === fruit).length;
+    free.sort((a, b) => inTray(b.fruit) - inTray(a.fruit));
 
-    if (!availableTile) {
+    if (!free.length) {
       showToast("No available move");
       return;
     }
 
     const button = document.querySelector(
-      `.fruit-tile[data-id="${availableTile.id}"]`
+      `.fruit-tile[data-id="${free[0].id}"]`
     );
 
     if (button) {
       button.classList.add("hint-highlight");
-
-      setTimeout(() => {
-        button.classList.remove("hint-highlight");
-      }, 1200);
+      setTimeout(() => button.classList.remove("hint-highlight"), 1200);
     }
 
     showToast("Try this fruit!");
   }
 
-  // Turn game sound on or off
+  function updateSoundButton() {
+    const soundBtn = document.getElementById("soundBtn");
+    if (!soundBtn) return;
+
+    soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+    soundBtn.setAttribute(
+      "aria-label",
+      soundEnabled ? "Turn sound off" : "Turn sound on"
+    );
+  }
+
   function toggleSound() {
     soundEnabled = !soundEnabled;
-
-    const soundBtn = document.getElementById("soundBtn");
-
-    if (soundBtn) {
-      soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
-      soundBtn.setAttribute(
-        "aria-label",
-        soundEnabled ? "Turn sound off" : "Turn sound on"
-      );
-    }
+    updateSoundButton();
 
     try {
       localStorage.setItem("cubecrest_sound", String(soundEnabled));
-    } catch (error) {
-      console.warn("Sound setting could not be saved.", error);
-    }
+    } catch (error) {}
 
     showToast(soundEnabled ? "SOUND ON" : "SOUND OFF");
   }
 
-  // Pause the game
   function pauseGame() {
     if (levelEnding) return;
 
     paused = true;
-
     const pauseScreen = document.getElementById("pauseScreen");
     if (pauseScreen) pauseScreen.classList.remove("hidden");
   }
 
-  // Resume the game
   function resumeGame() {
     paused = false;
-
-    const pauseScreen = document.getElementById("pauseScreen");
-    if (pauseScreen) pauseScreen.classList.add("hidden");
+    hideElement("pauseScreen");
   }
 
-  // Connect the game buttons
   function connectButtons() {
     const buttonActions = {
       undoBtn: undoMove,
@@ -757,57 +593,35 @@
 
     Object.entries(buttonActions).forEach(([id, action]) => {
       const button = document.getElementById(id);
-
-      if (button) {
-        button.addEventListener("click", action);
-      }
+      if (button) button.addEventListener("click", action);
     });
   }
 
-  // Wait for fruit images before showing the board
+  // Wait for fruit images (12 seconds at most)
   function waitForFruitImages() {
-    const imagePromises = FRUITS.map(fruit => {
+    const loading = Promise.all(FRUITS.map(fruit => {
       const image = IMAGE_CACHE[fruit];
-
-      if (!image) return Promise.resolve();
-
-      if (image.complete) return Promise.resolve();
+      if (!image || image.complete) return Promise.resolve();
 
       return new Promise(resolve => {
         image.addEventListener("load", resolve, { once: true });
         image.addEventListener("error", resolve, { once: true });
       });
-    });
+    }));
 
-    const imageLoading = Promise.all(imagePromises);
-
-    const safetyTimeout = new Promise(resolve => {
-      setTimeout(resolve, 12000);
-    });
-
-    return Promise.race([imageLoading, safetyTimeout]);
+    const timeout = new Promise(resolve => setTimeout(resolve, 12000));
+    return Promise.race([loading, timeout]);
   }
 
-  // Start CubeCrest
   function startGame() {
     connectButtons();
 
     try {
       const savedSound = localStorage.getItem("cubecrest_sound");
+      if (savedSound !== null) soundEnabled = savedSound === "true";
+    } catch (error) {}
 
-      if (savedSound !== null) {
-        soundEnabled = savedSound === "true";
-      }
-    } catch (error) {
-      console.warn("Sound preference could not be loaded.", error);
-    }
-
-    const soundBtn = document.getElementById("soundBtn");
-
-    if (soundBtn) {
-      soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
-    }
-
+    updateSoundButton();
     preloadFruitImages();
 
     waitForFruitImages().then(() => {
@@ -816,13 +630,9 @@
     });
   }
 
-  // Start only after the page is ready
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startGame, {
-      once: true
-    });
+    document.addEventListener("DOMContentLoaded", startGame, { once: true });
   } else {
     startGame();
   }
-
 })();
