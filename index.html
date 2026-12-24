@@ -1,44 +1,93 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#063d35">
+  <meta name="theme-color" content="#17072f">
   <title>CubeCrest</title>
-  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700;700i&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="app">
     <header class="topbar">
-      <button class="round-btn" id="restartBtn" aria-label="Restart level">↻</button>
+      <button class="round-btn" id="pauseBtn" aria-label="Pause">Ⅱ</button>
+
       <div class="brand">
-        <div class="brand-name">CUBE <span>CREST</span></div>
-        <div class="level-line">LEVEL <strong id="level">1</strong></div>
+        <div class="crown">♛</div>
+        <div class="brand-name">CubeCrest</div>
+        <div class="tagline">Match. Clear. Conquer.</div>
       </div>
+
       <button class="round-btn" id="soundBtn" aria-label="Toggle sound">♫</button>
     </header>
+
     <section class="stats">
-      <div class="stat"><span>⭐ SCORE</span><strong id="score">0</strong></div>
-      <div class="stat"><span>🪙 COINS</span><strong id="coins">100</strong></div>
+      <div class="stat">
+        <span>⭐ SCORE</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="stat">
+        <span>🪙 COINS</span>
+        <strong id="coins">100</strong>
+      </div>
+      <div class="stat">
+        <span>🏆 LEVEL</span>
+        <strong id="level">1</strong>
+      </div>
     </section>
+
     <section class="game-area">
-      <div class="goal"><span>Collect three matching tiles</span><span id="remaining">36 tiles left</span></div>
+      <div class="goal">
+        <span>Match three identical fruits</span>
+        <span id="remaining">36 tiles left</span>
+      </div>
+
       <div class="board-wrap">
         <div id="board" class="board" aria-label="Puzzle board"></div>
       </div>
+
       <div class="tray-panel">
-        <div class="tray-heading"><span>YOUR COLLECTION</span><span id="trayCount">0 / 7</span></div>
+        <div class="tray-heading">
+          <span>YOUR COLLECTION</span>
+          <span id="trayCount">0 / 7</span>
+        </div>
         <div id="tray" class="tray"></div>
       </div>
     </section>
+
     <nav class="tools">
-      <button class="tool" id="shuffleBtn"><span class="tool-icon">🔀</span><b>SHUFFLE</b><small>Rearrange</small></button>
-      <button class="tool" id="undoBtn"><span class="tool-icon">↶</span><b>UNDO</b><small>Last move</small></button>
-      <button class="tool" id="hintBtn"><span class="tool-icon">💡</span><b>HINT</b><small>Find a match</small></button>
+      <button class="tool" id="undoBtn">
+        <span class="tool-icon">↶</span>
+        <b>UNDO</b>
+        <small>Last move</small>
+      </button>
+
+      <button class="tool" id="shuffleBtn">
+        <span class="tool-icon">🔀</span>
+        <b>SHUFFLE</b>
+        <small>10 coins</small>
+      </button>
+
+      <button class="tool" id="hintBtn">
+        <span class="tool-icon">💡</span>
+        <b>HINT</b>
+        <small>5 coins</small>
+      </button>
+
+      <button class="tool" id="restartBtn">
+        <span class="tool-icon">⟳</span>
+        <b>RESTART</b>
+        <small>New board</small>
+      </button>
     </nav>
-    <footer>Match Mania <span>•</span> Think fast. Match smart.</footer>
+
+    <footer>CubeCrest <span>✦</span> Match. Clear. Conquer.</footer>
   </main>
+
   <div class="modal hidden" id="modal">
     <div class="modal-card">
       <div class="modal-emoji" id="modalEmoji">🎉</div>
@@ -47,6 +96,16 @@
       <button class="primary-btn" id="modalAction">Continue</button>
     </div>
   </div>
+
+  <div class="pause-screen hidden" id="pauseScreen">
+    <div class="modal-card">
+      <div class="modal-emoji">Ⅱ</div>
+      <h1>GAME PAUSED</h1>
+      <p>Take your time. Your progress is safe.</p>
+      <button class="primary-btn" id="resumeBtn">RESUME GAME</button>
+    </div>
+  </div>
+
   <script src="game.js"></script>
 </body>
 </html>
