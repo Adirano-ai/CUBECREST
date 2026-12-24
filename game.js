@@ -9,9 +9,7 @@
   }
   function makeLayout() {
     const positions = [];
-    // Lower layer: 6 columns x 4 rows.
     for (let r=0;r<4;r++) for (let c=0;c<6;c++) positions.push({x:c,y:r,z:0});
-    // Upper layer: 4 columns x 3 rows, offset to create visible overlaps.
     for (let r=0;r<3;r++) for (let c=1;c<5;c++) positions.push({x:c+0.32,y:r+0.27,z:1});
     const symbols = [];
     for (const s of SYMBOLS) for (let n=0;n<3;n++) symbols.push(s);
@@ -41,18 +39,19 @@
     const board=$("board"); board.innerHTML="";
     const live=tiles.filter(t=>!t.removed);
     live.sort((a,b)=>a.z-b.z);
-    for(const t of live) {
+    live.forEach((t,index)=> {
       const el=document.createElement("button");
       el.className="tile "+(t.z?"top ":"")+(isFree(t)?"":"blocked");
       el.textContent=t.symbol;
       el.style.left=t.x*100/6+"%";
       el.style.top=t.y*100/4.45+"%";
       el.style.zIndex=String(2+t.z);
+      el.style.animationDelay=Math.min(index*9,180)+"ms";
       el.setAttribute("aria-label",isFree(t)?"Select "+t.symbol:"Covered tile");
       el.disabled=!isFree(t);
       el.addEventListener("click",()=>selectTile(t.id));
       board.appendChild(el);
-    }
+    });
     $("tray").innerHTML="";
     tray.forEach(s=>{const el=document.createElement("div");el.className="tray-tile";el.textContent=s;$("tray").appendChild(el);});
     $("score").textContent=score;
@@ -80,9 +79,9 @@
     render();
     if(tiles.every(x=>x.removed)) {
       score+=100; coins+=20;
-      showModal("🎉","Level complete!","You cleared the board. Bonus: 100 points and 20 coins.","Next level",nextLevel);
+      showModal("🏆","Level complete!","Amazing matching! You earned 100 bonus points and 20 coins.","Next level",nextLevel);
     } else if(tray.length>=7) {
-      showModal("💫","No more space!","Your collection tray is full. Try again and plan your matches.","Try again",restartLevel);
+      showModal("💫","Tray is full!","Your collection tray is full. Try again and plan your matches.","Try again",restartLevel);
     }
   }
   function vibrate(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
@@ -112,7 +111,7 @@
     if(!candidate)return;
     coins-=5; render();
     const el=[...$("board").children].find(e=>e.getAttribute("aria-label")==="Select "+candidate.symbol);
-    if(el){el.classList.add("selected-hint");clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.classList.remove("selected-hint"),1200);}
+    if(el){el.classList.add("selected-hint");clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.classList.remove("selected-hint"),1500);}
   }
   $("undoBtn").addEventListener("click",undo);
   $("shuffleBtn").addEventListener("click",shuffleRemaining);
