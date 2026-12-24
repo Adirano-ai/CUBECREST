@@ -5,9 +5,8 @@
     "apple", "strawberry", "lemon", "grapes",
     "watermelon", "cherries", "kiwi", "pineapple",
     "orange", "peach", "blueberry", "mango",
-    "banana", "coconut", "papaya", "passionfruit",
-    "avocado", "pomegranate", "pear", "plum",
-    "guava", "dragonfruit", "raspberry", "blackberry"
+    "banana", "coconut", "papaya", "avocado",
+    "pear", "dragonfruit"
   ];
 
   const EMOJI = {
@@ -164,14 +163,14 @@
     // Bottom layer: 4 rows x 6 columns
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 6; col++) {
-        positions.push({ x: 5 + col * 15, y: 29 + row * 16, layer: 0 });
+        positions.push({ x: 5 + col * 15, y: 12 + row * 19, layer: 0 });
       }
     }
 
     // Top layer: 3 rows x 4 columns
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 4; col++) {
-        positions.push({ x: 20 + col * 15, y: 37 + row * 16, layer: 1 });
+        positions.push({ x: 20 + col * 15, y: 21.5 + row * 19, layer: 1 });
       }
     }
 
@@ -222,10 +221,10 @@
 
   function overlaps(a, b) {
     return (
-      a.x < b.x + 14 &&
-      a.x + 14 > b.x &&
-      a.y < b.y + 13 &&
-      a.y + 13 > b.y
+      a.x < b.x + 14.6 &&
+      a.x + 14.6 > b.x &&
+      a.y < b.y + 18 &&
+      a.y + 18 > b.y
     );
   }
 
@@ -265,6 +264,15 @@
     board.innerHTML = "";
     tray.innerHTML = "";
 
+    // Size the board so the tiles can be stacked inside it
+    Object.assign(board.style, {
+      display: "block", position: "relative",
+      width: "100%", minHeight: "0"
+    });
+    if (board.clientWidth) {
+      board.style.height = Math.round(board.clientWidth * 0.8) + "px";
+    }
+
     tiles.forEach(tile => {
       if (tile.removed) return;
 
@@ -273,9 +281,31 @@
       button.type = "button";
       button.className = "fruit-tile";
       button.dataset.id = tile.id;
-      button.style.left = tile.x + "%";
-      button.style.top = tile.y + "%";
-      button.style.zIndex = String(10 + tile.layer);
+      Object.assign(button.style, {
+        position: "absolute",
+        left: tile.x + "%",
+        top: tile.y + "%",
+        width: "14.6%",
+        height: "18%",
+        minWidth: "0",
+        minHeight: "0",
+        margin: "0",
+        padding: "0",
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "28px",
+        background: "#fff8e8",
+        border: "1px solid #d9b96a",
+        borderRadius: "10px",
+        boxShadow: tile.layer
+          ? "0 6px 8px rgba(0,0,0,0.55)"
+          : "0 3px 0 #a8843f",
+        filter: free ? "none" : "brightness(0.5)",
+        opacity: "1",
+        zIndex: String(10 + tile.layer)
+      });
       button.disabled = !free;
       if (!free) button.classList.add("blocked");
 
@@ -498,6 +528,14 @@
     showToast("MOVE UNDONE");
   }
 
+  // Take coins for a helper; undo will not refund them
+  function spendCoins(cost) {
+    coins -= cost;
+    history.forEach(step => {
+      step.coins = Math.max(0, step.coins - cost);
+    });
+  }
+
   function shuffleRemaining() {
     if (inputLocked || paused) return;
 
@@ -508,7 +546,13 @@
       return;
     }
 
+    if (coins < 10) {
+      showToast("You need 10 coins");
+      return;
+    }
+
     snapshot();
+    spendCoins(10);
 
     const fruits = shuffleArray(remaining.map(tile => tile.fruit));
     remaining.forEach((tile, index) => {
@@ -532,6 +576,15 @@
       showToast("No available move");
       return;
     }
+
+    if (coins < 5) {
+      showToast("You need 5 coins");
+      return;
+    }
+
+    spendCoins(5);
+    render();
+    saveProgress();
 
     const button = document.querySelector(
       `.fruit-tile[data-id="${free[0].id}"]`
