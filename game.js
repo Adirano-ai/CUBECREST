@@ -350,63 +350,69 @@
   }
 
   function selectTile(id) {
-    if (paused) return;
+  if (paused) return;
 
-    const tile = tiles.find(t => t.id === id);
-    if (!tile || tile.removed || !isFree(tile)) return;
-    if (tray.length >= 7) return;
+  const tile = tiles.find(t => t.id === id);
+  if (!tile || tile.removed || !isFree(tile)) return;
+  if (tray.length >= 7) return;
 
-    snapshot();
+  snapshot();
+  tile.removed = true;
+  tray.push(tile.symbol);
 
-    tile.removed = true;
-    tray.push(tile.symbol);
+  let matchedFruit = null;
 
-    const count = tray.filter(s => s === tile.symbol).length;
+  const count = tray.filter(s => s === tile.symbol).length;
 
-    if (count >= 3) {
-      let removed = 0;
+  if (count >= 3) {
+    let removed = 0;
 
-      tray = tray.filter(symbol => {
-        if (symbol === tile.symbol && removed < 3) {
-          removed++;
-          return false;
-        }
-        return true;
-      });
+    tray = tray.filter(symbol => {
+      if (symbol === tile.symbol && removed < 3) {
+        removed++;
+        return false;
+      }
+      return true;
+    });
 
-      celebrateMatch(tile.symbol);
-    } else {
-      playTone(390, 0.07);
-      vibrate(10);
-    }
-
-    render();
-
-    if (tiles.every(t => t.removed)) {
-      score += 100;
-      coins += 20;
-      saveProgress();
-
-      showModal(
-        "🏆",
-        "LEVEL COMPLETE!",
-        "Amazing! You cleared the board and earned 100 bonus points and 20 coins.",
-        "NEXT LEVEL",
-        nextLevel
-      );
-    } else if (tray.length >= 7) {
-      showModal(
-        "💫",
-        "TRAY IS FULL!",
-        "Try again and plan your fruit matches carefully.",
-        "TRY AGAIN",
-        restartLevel
-      );
-    }
-
-    saveProgress();
+    matchedFruit = tile.symbol;
+  } else {
+    playTone(390, 0.07);
+    vibrate(10);
   }
 
+  render();
+
+  if (matchedFruit) {
+    celebrateMatch(matchedFruit);
+    $("score").textContent = score;
+    $("coins").textContent = coins;
+  }
+
+  if (tiles.every(t => t.removed)) {
+    score += 100;
+    coins += 20;
+    saveProgress();
+
+    showModal(
+      "🏆",
+      "LEVEL COMPLETE!",
+      "Amazing! You cleared the board and earned 100 bonus points and 20 coins.",
+      "NEXT LEVEL",
+      nextLevel
+    );
+  } else if (tray.length >= 7) {
+    showModal(
+      "💫",
+      "TRAY IS FULL!",
+      "Try again and plan your fruit matches carefully.",
+      "TRY AGAIN",
+      restartLevel
+    );
+  }
+
+  saveProgress();
+}
   function showModal(emoji, title, message, button, action) {
     $("modalEmoji").textContent = emoji;
     $("modalTitle").textContent = title;
