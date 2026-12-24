@@ -23,7 +23,29 @@
     pear: "🍐", plum: "🫐", guava: "🍐",
     dragonfruit: "🐉", raspberry: "🍓", blackberry: "🫐"
   };
+// Preload all fruit images
+const fruitImageCache = {};
 
+function preloadFruitImages() {
+  return Promise.all(
+    fruits.map(fruit => {
+      return new Promise(resolve => {
+        const img = new Image();
+
+        img.onload = () => {
+          fruitImageCache[fruit] = img;
+          resolve();
+        };
+
+        img.onerror = () => resolve();
+
+        img.src = `assets/fruits/${fruit}.png`;
+      });
+    })
+  );
+}
+
+preloadFruitImages();
   const themes = [
     ["#281044", "#16072f", "#7532b8"],
     ["#092e40", "#061b32", "#087e9c"],
@@ -181,21 +203,20 @@
     saveProgress();
   }
 
-  function fruitMarkup(fruit) {
-    const img = document.createElement("img");
-    img.src = `assets/fruits/${fruit}.png`;
-    img.alt = fruit;
-    img.draggable = false;
+  function fruitMarkup(symbol) {
+  const cachedImage = fruitImageCache[symbol];
 
-    img.onerror = () => {
-      const fallback = document.createElement("span");
-      fallback.textContent = EMOJI[fruit] || "🍎";
-      fallback.style.fontSize = "clamp(22px, 7vw, 35px)";
-      img.replaceWith(fallback);
-    };
-
-    return img;
+  if (cachedImage) {
+    return `<img
+      class="fruit-image"
+      src="${cachedImage.src}"
+      alt="${symbol}"
+      draggable="false"
+    >`;
   }
+
+  return `<span class="fruit-emoji">${fruitEmoji[symbol] || "🍎"}</span>`;
+}
 
   function getRect(tile) {
     const w = 100 / 6;
