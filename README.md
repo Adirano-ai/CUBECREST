@@ -1,4 +1,4 @@
-# Match Mania — Starter Project
+# CUBECREST — Starter Project
 
 A mobile-first triple-tile matching game prototype.
 
