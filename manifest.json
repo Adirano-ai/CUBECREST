@@ -1,0 +1,10 @@
+{
+  "name": "Match Mania",
+  "short_name": "Match Mania",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#042d2a",
+  "theme_color": "#063d35",
+  "orientation": "portrait",
+  "icons": []
+}
